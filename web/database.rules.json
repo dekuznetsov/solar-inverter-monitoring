@@ -1,0 +1,24 @@
+{
+  "rules": {
+    "devices": {
+      "$deviceId": {
+        ".read": "auth != null && (root.child('allowed_users/' + auth.uid).exists() || auth.uid == 'device_' + $deviceId)",
+        ".write": "auth != null && auth.uid == 'device_' + $deviceId",
+        "commands": {
+          ".write": "auth != null && root.child('allowed_users/' + auth.uid).exists()"
+        },
+        "history": {
+          ".indexOn": ["timestamp"]
+        }
+      }
+    },
+    "device_tokens": {
+      ".read": false,
+      ".write": false
+    },
+    "allowed_users": {
+      ".read": false,
+      ".write": false
+    }
+  }
+}

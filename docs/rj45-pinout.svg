@@ -1,0 +1,94 @@
+<svg viewBox="0 0 520 260" xmlns="http://www.w3.org/2000/svg" role="img">
+  <title>Розпіновка RJ45 порту інвертора PowMr / Voltronic</title>
+  <style>
+    text { font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace; fill: #1a1a2e; }
+    .title { font-size: 14px; font-weight: 700; }
+    .pin-num { font-size: 11px; font-weight: 600; text-anchor: middle; }
+    .pin-lbl { font-size: 11px; }
+    .pin-desc { font-size: 10px; fill: #6b7280; }
+    .wire-12v { fill: #ef4444; }
+    .wire-data { fill: #3b82f6; }
+    .wire-gnd { fill: #6b7280; }
+    .wire-nc { fill: #d1d5db; }
+  </style>
+
+  <text x="260" y="24" text-anchor="middle" class="title">RJ45 порт інвертора (PowMr / Voltronic)</text>
+
+  <!-- RJ45 connector body -->
+  <rect x="130" y="40" width="260" height="70" rx="6" fill="#f9fafb" stroke="#9ca3af" stroke-width="2"/>
+  <rect x="160" y="35" width="200" height="12" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="1"/>
+  <text x="260" y="44" text-anchor="middle" style="font-size:8px;fill:#9ca3af">вид спереду на роз'єм</text>
+
+  <!-- Pin contacts -->
+  <rect x="170" y="58" width="14" height="28" rx="2" class="wire-12v" opacity="0.8"/>
+  <text x="177" y="100" class="pin-num">8</text>
+
+  <rect x="194" y="58" width="14" height="28" rx="2" class="wire-12v" opacity="0.8"/>
+  <text x="201" y="100" class="pin-num">7</text>
+
+  <rect x="218" y="58" width="14" height="28" rx="2" class="wire-data" opacity="0.8"/>
+  <text x="225" y="100" class="pin-num">6</text>
+
+  <rect x="242" y="58" width="14" height="28" rx="2" class="wire-gnd" opacity="0.6"/>
+  <text x="249" y="100" class="pin-num">5</text>
+
+  <rect x="266" y="58" width="14" height="28" rx="2" class="wire-gnd" opacity="0.6"/>
+  <text x="273" y="100" class="pin-num">4</text>
+
+  <rect x="290" y="58" width="14" height="28" rx="2" class="wire-data" opacity="0.8"/>
+  <text x="297" y="100" class="pin-num">3</text>
+
+  <rect x="314" y="58" width="14" height="28" rx="2" class="wire-nc" opacity="0.5"/>
+  <text x="321" y="100" class="pin-num">2</text>
+
+  <rect x="338" y="58" width="14" height="28" rx="2" class="wire-nc" opacity="0.5"/>
+  <text x="345" y="100" class="pin-num">1</text>
+
+  <!-- Pin descriptions table -->
+  <line x1="30" y1="125" x2="490" y2="125" stroke="#e5e7eb" stroke-width="1"/>
+
+  <!-- Pin 8 -->
+  <rect x="30" y="132" width="12" height="12" rx="2" class="wire-12v"/>
+  <text x="50" y="143" class="pin-lbl">Pin 8</text>
+  <text x="110" y="143" class="pin-lbl" font-weight="600">12V</text>
+  <text x="200" y="143" class="pin-desc">Живлення (паразитне)</text>
+
+  <!-- Pin 7 -->
+  <rect x="30" y="155" width="12" height="12" rx="2" class="wire-12v"/>
+  <text x="50" y="166" class="pin-lbl">Pin 7</text>
+  <text x="110" y="166" class="pin-lbl" font-weight="600">12V</text>
+  <text x="200" y="166" class="pin-desc">Живлення (паразитне)</text>
+
+  <!-- Pin 6 -->
+  <rect x="30" y="178" width="12" height="12" rx="2" class="wire-data"/>
+  <text x="50" y="189" class="pin-lbl">Pin 6</text>
+  <text x="110" y="189" class="pin-lbl" font-weight="600">RxD</text>
+  <text x="200" y="189" class="pin-desc">Інвертор приймає дані</text>
+
+  <!-- Pin 4,5 -->
+  <rect x="30" y="201" width="12" height="12" rx="2" class="wire-gnd"/>
+  <text x="50" y="212" class="pin-lbl">Pin 4, 5</text>
+  <text x="110" y="212" class="pin-lbl" font-weight="600">GND</text>
+  <text x="200" y="212" class="pin-desc">Спільна земля</text>
+
+  <!-- Pin 3 -->
+  <rect x="30" y="224" width="12" height="12" rx="2" class="wire-data"/>
+  <text x="50" y="235" class="pin-lbl">Pin 3</text>
+  <text x="110" y="235" class="pin-lbl" font-weight="600">TxD</text>
+  <text x="200" y="235" class="pin-desc">Інвертор передає дані</text>
+
+  <!-- Pin 1,2 -->
+  <rect x="30" y="247" width="12" height="12" rx="2" class="wire-nc"/>
+  <text x="50" y="258" class="pin-lbl">Pin 1, 2</text>
+  <text x="200" y="258" class="pin-desc">Не використовуються</text>
+
+  <!-- Legend -->
+  <rect x="350" y="135" width="10" height="10" rx="2" class="wire-12v"/>
+  <text x="365" y="145" class="pin-desc">Живлення</text>
+  <rect x="350" y="155" width="10" height="10" rx="2" class="wire-data"/>
+  <text x="365" y="165" class="pin-desc">Дані (RS232)</text>
+  <rect x="350" y="175" width="10" height="10" rx="2" class="wire-gnd"/>
+  <text x="365" y="185" class="pin-desc">GND</text>
+  <rect x="350" y="195" width="10" height="10" rx="2" class="wire-nc"/>
+  <text x="365" y="205" class="pin-desc">Не використовується</text>
+</svg>

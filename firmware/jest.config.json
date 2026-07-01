@@ -1,0 +1,4 @@
+{
+  "rootDir": "test/test_native",
+  "testMatch": ["**/*.test.js"]
+}

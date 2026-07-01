@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solar Inverter Dashboard</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --border: #334155;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --solar: #f59e0b;
+            --battery: #22c55e;
+            --grid: #3b82f6;
+            --load: #ef4444;
+            --warning: #f97316;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        .header {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 { font-size: 20px; font-weight: 600; }
+        .status-dot {
+            width: 10px; height: 10px; border-radius: 50%;
+            background: var(--battery);
+            display: inline-block;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+        .status-dot.offline { background: var(--load); animation: none; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+
+        /* Power flow overview */
+        .power-flow {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .flow-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        .flow-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+        .flow-card .value { font-size: 36px; font-weight: 700; margin: 8px 0; }
+        .flow-card .unit { font-size: 14px; color: var(--muted); }
+        .flow-card.solar { border-color: var(--solar); }
+        .flow-card.solar .value { color: var(--solar); }
+        .flow-card.battery { border-color: var(--battery); }
+        .flow-card.battery .value { color: var(--battery); }
+        .flow-card.grid { border-color: var(--grid); }
+        .flow-card.grid .value { color: var(--grid); }
+        .flow-card.load { border-color: var(--load); }
+        .flow-card.load .value { color: var(--load); }
+
+        /* Detail panels */
+        .panels {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .panel {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .panel h2 {
+            font-size: 14px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+        }
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .metric-row:last-child { border-bottom: none; }
+        .metric-label { color: var(--muted); font-size: 14px; }
+        .metric-value { font-weight: 600; font-size: 14px; }
+
+        /* Battery bar */
+        .battery-bar {
+            height: 24px;
+            background: var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 12px 0;
+        }
+        .battery-fill {
+            height: 100%;
+            background: var(--battery);
+            border-radius: 12px;
+            transition: width 1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* Control panel */
+        .control-section { margin-bottom: 24px; }
+        .control-section h2 {
+            font-size: 14px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+        }
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 16px;
+        }
+        .control-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .control-card label {
+            display: block;
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+        .control-card select, .control-card input {
+            width: 100%;
+            padding: 10px 12px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+        .control-card button {
+            padding: 10px 20px;
+            background: var(--grid);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            width: 100%;
+        }
+        .control-card button:hover { opacity: 0.9; }
+        .control-card button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Warnings */
+        .warnings {
+            background: var(--card);
+            border: 1px solid var(--warning);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+            display: none;
+        }
+        .warnings.active { display: block; }
+        .warning-item {
+            padding: 8px 0;
+            color: var(--warning);
+            font-weight: 500;
+        }
+
+        /* Chart */
+        .chart-container {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        .chart-container canvas { width: 100% !important; }
+
+        /* Login */
+        .login-overlay {
+            position: fixed; inset: 0;
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .login-form {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+        }
+        .login-form h2 { margin-bottom: 8px; text-align: center; }
+        .login-form .sub { color: var(--muted); font-size: 13px; text-align: center; margin-bottom: 24px; }
+        .google-btn {
+            width: 100%;
+            padding: 12px 16px;
+            background: #fff;
+            color: #1f2937;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: box-shadow 0.2s;
+        }
+        .google-btn:hover { box-shadow: 0 2px 12px rgba(255,255,255,0.15); }
+        .google-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+        .login-error { color: var(--load); font-size: 13px; margin-bottom: 12px; display: none; text-align: center; }
+        .hidden { display: none !important; }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 2px solid var(--border);
+        }
+        .user-name {
+            font-size: 13px;
+            color: var(--muted);
+            max-width: 120px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Mode badge */
+        .mode-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .mode-Line { background: var(--grid); color: white; }
+        .mode-Battery { background: var(--solar); color: black; }
+        .mode-Standby { background: var(--border); color: var(--text); }
+        .mode-Fault { background: var(--load); color: white; }
+
+        /* Device selector */
+        .device-select {
+            padding: 6px 12px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .device-select:focus { outline: none; border-color: var(--grid); }
+        .device-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .device-chip {
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--muted);
+            transition: all 0.2s;
+        }
+        .device-chip.active {
+            border-color: var(--grid);
+            background: var(--grid);
+            color: white;
+        }
+        .device-chip .dot {
+            display: inline-block;
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+        .device-chip .dot.online { background: var(--battery); }
+        .device-chip .dot.offline { background: var(--load); }
+
+        @media (max-width: 768px) {
+            .power-flow { grid-template-columns: repeat(2, 1fr); }
+            .panels { grid-template-columns: 1fr; }
+            .controls { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Login overlay -->
+<div id="loginOverlay" class="login-overlay">
+    <div class="login-form">
+        <h2>Solar Inverter</h2>
+        <p class="sub">Daxtromn 6.2kW — моніторинг та керування</p>
+        <div id="loginError" class="login-error"></div>
+        <button class="google-btn" onclick="loginGoogle()">
+            <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+            Увійти через Google
+        </button>
+    </div>
+</div>
+
+<!-- Main dashboard -->
+<div id="dashboard" class="hidden">
+    <div class="header">
+        <div>
+            <h1>Daxtromn 6.2kW</h1>
+        </div>
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <span id="modeBadge" class="mode-badge">--</span>
+            <span><span id="statusDot" class="status-dot"></span><span id="statusText">Підключення...</span></span>
+            <div class="user-info">
+                <img id="userAvatar" class="user-avatar" src="" alt="" style="display:none">
+                <span id="userName" class="user-name"></span>
+            </div>
+            <button onclick="logout()" style="background: none; border: 1px solid var(--border); color: var(--muted); padding: 6px 16px; border-radius: 8px; cursor: pointer;">Вийти</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Device selector -->
+        <div id="deviceBar" class="device-bar"></div>
+
+        <!-- Warnings -->
+        <div id="warningsPanel" class="warnings">
+            <h2 style="color: var(--warning); margin-bottom: 12px;">Попередження</h2>
+            <div id="warningsList"></div>
+        </div>
+
+        <!-- Power flow cards -->
+        <div class="power-flow">
+            <div class="flow-card solar">
+                <div class="label">Сонячна панель</div>
+                <div class="value" id="pvPower">--</div>
+                <div class="unit">W</div>
+                <div style="margin-top: 8px; font-size: 13px; color: var(--muted);">
+                    <span id="pvVoltage">--</span>V / <span id="pvCurrent">--</span>A
+                </div>
+            </div>
+            <div class="flow-card battery">
+                <div class="label">Акумулятор</div>
+                <div class="value" id="batteryPercent">--</div>
+                <div class="unit">%</div>
+                <div class="battery-bar"><div class="battery-fill" id="batteryFill" style="width: 0%"></div></div>
+                <div style="font-size: 13px; color: var(--muted);">
+                    <span id="battVoltage">--</span>V | <span id="battStatus">--</span>
+                </div>
+            </div>
+            <div class="flow-card grid">
+                <div class="label">Мережа</div>
+                <div class="value" id="gridVoltage">--</div>
+                <div class="unit">V</div>
+                <div style="margin-top: 8px; font-size: 13px; color: var(--muted);">
+                    <span id="gridFreq">--</span> Hz
+                </div>
+            </div>
+            <div class="flow-card load">
+                <div class="label">Навантаження</div>
+                <div class="value" id="loadPower">--</div>
+                <div class="unit">W</div>
+                <div style="margin-top: 8px; font-size: 13px; color: var(--muted);">
+                    <span id="loadPercent">--</span>% потужності
+                </div>
+            </div>
+        </div>
+
+        <!-- Detail panels -->
+        <div class="panels">
+            <div class="panel">
+                <h2>Детальна інформація</h2>
+                <div class="metric-row"><span class="metric-label">Напруга виходу</span><span class="metric-value" id="outputVoltage">--</span></div>
+                <div class="metric-row"><span class="metric-label">Частота виходу</span><span class="metric-value" id="outputFreq">--</span></div>
+                <div class="metric-row"><span class="metric-label">Повна потужність</span><span class="metric-value" id="apparentPower">--</span></div>
+                <div class="metric-row"><span class="metric-label">Напруга шини</span><span class="metric-value" id="busVoltage">--</span></div>
+                <div class="metric-row"><span class="metric-label">Температура</span><span class="metric-value" id="temperature">--</span></div>
+                <div class="metric-row"><span class="metric-label">WiFi сигнал</span><span class="metric-value" id="wifiRSSI">--</span></div>
+                <div class="metric-row"><span class="metric-label">Час роботи</span><span class="metric-value" id="uptime">--</span></div>
+            </div>
+            <div class="panel">
+                <h2>Налаштування інвертора</h2>
+                <div class="metric-row"><span class="metric-label">Номінальна потужність</span><span class="metric-value" id="ratedPower">--</span></div>
+                <div class="metric-row"><span class="metric-label">Напруга батареї</span><span class="metric-value" id="ratedBattV">--</span></div>
+                <div class="metric-row"><span class="metric-label">Bulk напруга</span><span class="metric-value" id="bulkV">--</span></div>
+                <div class="metric-row"><span class="metric-label">Float напруга</span><span class="metric-value" id="floatV">--</span></div>
+                <div class="metric-row"><span class="metric-label">Макс. струм заряду</span><span class="metric-value" id="maxCharge">--</span></div>
+                <div class="metric-row"><span class="metric-label">Пріоритет виходу</span><span class="metric-value" id="outPriority">--</span></div>
+                <div class="metric-row"><span class="metric-label">Пріоритет заряду</span><span class="metric-value" id="chargePriority">--</span></div>
+            </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="chart-container">
+            <h2 style="font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px;">Графік потужності (остання година)</h2>
+            <canvas id="powerChart" height="300"></canvas>
+        </div>
+
+        <!-- Controls -->
+        <div class="control-section">
+            <h2>Керування інвертором</h2>
+            <div class="controls">
+                <div class="control-card">
+                    <label>Пріоритет джерела живлення</label>
+                    <select id="ctrlOutputPriority">
+                        <option value="0">Мережа (Utility first)</option>
+                        <option value="1">Сонце (Solar first)</option>
+                        <option value="2">SBU (Solar-Battery-Utility)</option>
+                    </select>
+                    <button onclick="sendCommand('outputSourcePriority', document.getElementById('ctrlOutputPriority').value)">Застосувати</button>
+                </div>
+                <div class="control-card">
+                    <label>Пріоритет заряду батареї</label>
+                    <select id="ctrlChargerPriority">
+                        <option value="0">Мережа першою</option>
+                        <option value="1">Сонце першим</option>
+                        <option value="2">Сонце + мережа</option>
+                        <option value="3">Тільки сонце</option>
+                    </select>
+                    <button onclick="sendCommand('chargerPriority', document.getElementById('ctrlChargerPriority').value)">Застосувати</button>
+                </div>
+                <div class="control-card">
+                    <label>Макс. струм заряду (A)</label>
+                    <input type="number" id="ctrlMaxCharge" min="0" max="80" step="10" value="30">
+                    <button onclick="sendCommand('maxChargeCurrent', document.getElementById('ctrlMaxCharge').value)">Застосувати</button>
+                </div>
+                <div class="control-card">
+                    <label>Макс. струм заряду від мережі (A)</label>
+                    <input type="number" id="ctrlMaxACCharge" min="0" max="30" step="2" value="10">
+                    <button onclick="sendCommand('maxACChargeCurrent', document.getElementById('ctrlMaxACCharge').value)">Застосувати</button>
+                </div>
+                <div class="control-card">
+                    <label>Напруга Bulk заряду (V)</label>
+                    <input type="number" id="ctrlBulkV" min="48" max="58" step="0.1">
+                    <button onclick="sendCommand('batteryBulkVoltage', document.getElementById('ctrlBulkV').value)">Застосувати</button>
+                </div>
+                <div class="control-card">
+                    <label>Напруга Float заряду (V)</label>
+                    <input type="number" id="ctrlFloatV" min="48" max="58" step="0.1">
+                    <button onclick="sendCommand('batteryFloatVoltage', document.getElementById('ctrlFloatV').value)">Застосувати</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+
+<script>
+// Firebase config - REPLACE with your values
+const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    databaseURL: "https://YOUR_PROJECT.firebaseio.com",
+    projectId: "YOUR_PROJECT",
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const auth = firebase.auth();
+
+let powerChart;
+const chartData = { labels: [], pvPower: [], loadPower: [], batteryV: [] };
+let currentDeviceId = null;
+let devices = {};
+let deviceListeners = {};
+
+function initChart() {
+    const ctx = document.getElementById('powerChart').getContext('2d');
+    powerChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: chartData.labels,
+            datasets: [
+                {
+                    label: 'PV (W)',
+                    data: chartData.pvPower,
+                    borderColor: '#f59e0b',
+                    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                },
+                {
+                    label: 'Load (W)',
+                    data: chartData.loadPower,
+                    borderColor: '#ef4444',
+                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                },
+            ],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+                y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+            },
+            plugins: { legend: { labels: { color: '#e2e8f0' } } },
+        },
+    });
+}
+
+const outputPriorityLabels = ['Utility first', 'Solar first', 'SBU'];
+const chargerPriorityLabels = ['Utility first', 'Solar first', 'Solar + Utility', 'Solar only'];
+
+const warningLabels = {
+    inverterFault: 'Несправність інвертора',
+    busOver: 'Перевищення напруги шини',
+    busUnder: 'Низька напруга шини',
+    lineFail: 'Втрата мережі',
+    overTemperature: 'Перегрів',
+    fanLocked: 'Вентилятор заблоковано',
+    batteryVoltageHigh: 'Високе Vбат',
+    batteryLowAlarm: 'Низький заряд батареї',
+    batteryUnderShutdown: 'Батарея розряджена (вимкнення)',
+    overload: 'Перевантаження',
+    pvVoltageHigh: 'Високе Vpv',
+    mpptOverload: 'MPPT перевантаження',
+};
+
+function updateDashboard(data) {
+    document.getElementById('pvPower').textContent = data.pvPower || 0;
+    document.getElementById('pvVoltage').textContent = (data.pvInputVoltage || 0).toFixed(1);
+    document.getElementById('pvCurrent').textContent = (data.pvInputCurrent || 0).toFixed(1);
+    document.getElementById('batteryPercent').textContent = data.batteryCapacity || 0;
+    document.getElementById('battVoltage').textContent = (data.batteryVoltage || 0).toFixed(1);
+    document.getElementById('gridVoltage').textContent = (data.gridVoltage || 0).toFixed(0);
+    document.getElementById('gridFreq').textContent = (data.gridFrequency || 0).toFixed(1);
+    document.getElementById('loadPower').textContent = data.outputActivePower || 0;
+    document.getElementById('loadPercent').textContent = data.outputLoadPercent || 0;
+    document.getElementById('outputVoltage').textContent = (data.outputVoltage || 0).toFixed(1) + ' V';
+    document.getElementById('outputFreq').textContent = (data.outputFrequency || 0).toFixed(1) + ' Hz';
+    document.getElementById('apparentPower').textContent = (data.outputApparentPower || 0) + ' VA';
+    document.getElementById('busVoltage').textContent = (data.busVoltage || 0).toFixed(1) + ' V';
+    document.getElementById('temperature').textContent = (data.heatsinkTemperature || 0) + ' °C';
+    document.getElementById('wifiRSSI').textContent = (data.wifiRSSI || 0) + ' dBm';
+
+    const upSec = data.uptime || 0;
+    const h = Math.floor(upSec / 3600);
+    const m = Math.floor((upSec % 3600) / 60);
+    document.getElementById('uptime').textContent = h + 'г ' + m + 'хв';
+
+    // Battery bar
+    const cap = data.batteryCapacity || 0;
+    const fill = document.getElementById('batteryFill');
+    fill.style.width = cap + '%';
+    fill.textContent = cap + '%';
+    fill.style.background = cap < 20 ? 'var(--load)' : cap < 50 ? 'var(--solar)' : 'var(--battery)';
+
+    // Battery status text
+    const battCharge = data.batteryChargeCurrent || 0;
+    const battDischarge = data.batteryDischargeCurrent || 0;
+    let battStatusText = 'Простій';
+    if (battCharge > 0) battStatusText = 'Заряд ' + battCharge + 'A';
+    else if (battDischarge > 0) battStatusText = 'Розряд ' + battDischarge + 'A';
+    document.getElementById('battStatus').textContent = battStatusText;
+
+    // Mode badge
+    const mode = data.mode || 'Unknown';
+    const badge = document.getElementById('modeBadge');
+    badge.textContent = mode;
+    badge.className = 'mode-badge mode-' + mode;
+
+    // Status dot
+    document.getElementById('statusDot').className = 'status-dot';
+    document.getElementById('statusText').textContent = 'Онлайн';
+
+    // Chart
+    const now = new Date();
+    const timeLabel = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+    chartData.labels.push(timeLabel);
+    chartData.pvPower.push(data.pvPower || 0);
+    chartData.loadPower.push(data.outputActivePower || 0);
+    if (chartData.labels.length > 360) {
+        chartData.labels.shift();
+        chartData.pvPower.shift();
+        chartData.loadPower.shift();
+    }
+    if (powerChart) powerChart.update('none');
+}
+
+function updateRating(data) {
+    if (!data) return;
+    document.getElementById('ratedPower').textContent = (data.outputRatingActivePower || 0) + ' W';
+    document.getElementById('ratedBattV').textContent = (data.batteryRatingVoltage || 0) + ' V';
+    document.getElementById('bulkV').textContent = (data.batteryBulkVoltage || 0).toFixed(1) + ' V';
+    document.getElementById('floatV').textContent = (data.batteryFloatVoltage || 0).toFixed(1) + ' V';
+    document.getElementById('maxCharge').textContent = (data.maxChargeCurrent || 0) + ' A';
+    document.getElementById('outPriority').textContent = outputPriorityLabels[data.outputSourcePriority] || '--';
+    document.getElementById('chargePriority').textContent = chargerPriorityLabels[data.chargerSourcePriority] || '--';
+}
+
+function updateWarnings(data) {
+    if (!data) return;
+    const panel = document.getElementById('warningsPanel');
+    const list = document.getElementById('warningsList');
+    list.innerHTML = '';
+    let hasWarnings = false;
+    for (const [key, label] of Object.entries(warningLabels)) {
+        if (data[key]) {
+            hasWarnings = true;
+            const div = document.createElement('div');
+            div.className = 'warning-item';
+            div.textContent = '⚠ ' + label;
+            list.appendChild(div);
+        }
+    }
+    panel.classList.toggle('active', hasWarnings);
+}
+
+function sendCommand(cmd, value) {
+    if (!currentDeviceId) return;
+    if (!confirm('Надіслати команду ' + cmd + ' = ' + value + '?')) return;
+    db.ref('/devices/' + currentDeviceId + '/commands/' + cmd).set({
+        value: String(value),
+        timestamp: firebase.database.ServerValue.TIMESTAMP,
+        result: 'pending',
+    });
+}
+
+function switchDevice(deviceId) {
+    // Detach old listeners
+    if (currentDeviceId && deviceListeners[currentDeviceId]) {
+        deviceListeners[currentDeviceId].forEach(ref => ref.off());
+    }
+    currentDeviceId = deviceId;
+
+    // Clear chart
+    chartData.labels.length = 0;
+    chartData.pvPower.length = 0;
+    chartData.loadPower.length = 0;
+    if (powerChart) powerChart.update('none');
+
+    // Update chips
+    document.querySelectorAll('.device-chip').forEach(chip => {
+        chip.classList.toggle('active', chip.dataset.id === deviceId);
+    });
+
+    // Update header
+    const info = devices[deviceId];
+    if (info && info.name) {
+        document.querySelector('.header h1').textContent = info.name;
+    }
+
+    // Attach new listeners
+    const refs = [];
+    const statusRef = db.ref('/devices/' + deviceId + '/status');
+    statusRef.on('value', (snap) => {
+        const data = snap.val();
+        if (data) updateDashboard(data);
+    });
+    refs.push(statusRef);
+
+    const ratingRef = db.ref('/devices/' + deviceId + '/config/rating');
+    ratingRef.on('value', (snap) => {
+        const data = snap.val();
+        if (data) updateRating(data);
+    });
+    refs.push(ratingRef);
+
+    const warningRef = db.ref('/devices/' + deviceId + '/status/warnings');
+    warningRef.on('value', (snap) => {
+        const data = snap.val();
+        if (data) updateWarnings(data);
+    });
+    refs.push(warningRef);
+
+    deviceListeners[deviceId] = refs;
+}
+
+function renderDeviceBar() {
+    const bar = document.getElementById('deviceBar');
+    bar.innerHTML = '';
+    const ids = Object.keys(devices);
+    if (ids.length <= 1) {
+        bar.style.display = 'none';
+        return;
+    }
+    bar.style.display = 'flex';
+    ids.forEach(id => {
+        const d = devices[id];
+        const chip = document.createElement('div');
+        chip.className = 'device-chip' + (id === currentDeviceId ? ' active' : '');
+        chip.dataset.id = id;
+        const online = d.status && (Date.now() / 1000 - (d.status.uptime || 0)) < 60;
+        chip.innerHTML = '<span class="dot ' + (online ? 'online' : 'offline') + '"></span>' + (d.name || id);
+        chip.onclick = () => switchDevice(id);
+        bar.appendChild(chip);
+    });
+}
+
+function startListening() {
+    db.ref('/devices').on('value', (snap) => {
+        const data = snap.val();
+        if (!data) return;
+        devices = {};
+        Object.keys(data).forEach(id => {
+            devices[id] = {
+                name: data[id].info ? data[id].info.name : id,
+                status: data[id].status || null,
+            };
+        });
+        renderDeviceBar();
+
+        // Auto-select first device if none selected
+        if (!currentDeviceId || !devices[currentDeviceId]) {
+            const firstId = Object.keys(devices)[0];
+            if (firstId) switchDevice(firstId);
+        }
+    });
+}
+
+const googleProvider = new firebase.auth.GoogleAuthProvider();
+
+function loginGoogle() {
+    auth.signInWithPopup(googleProvider).catch((err) => {
+        if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
+            auth.signInWithRedirect(googleProvider);
+        } else {
+            const el = document.getElementById('loginError');
+            el.style.display = 'block';
+            el.textContent = err.message;
+        }
+    });
+}
+
+function showDashboard(user) {
+    // Verify user is in allowed_users by attempting a read
+    db.ref('/inverter/status').once('value').then(() => {
+        document.getElementById('loginOverlay').classList.add('hidden');
+        document.getElementById('dashboard').classList.remove('hidden');
+        if (user.photoURL) {
+            const avatar = document.getElementById('userAvatar');
+            avatar.src = user.photoURL;
+            avatar.style.display = 'block';
+        }
+        document.getElementById('userName').textContent = user.displayName || user.email;
+        initChart();
+        startListening();
+    }).catch(() => {
+        const el = document.getElementById('loginError');
+        el.style.display = 'block';
+        el.textContent = 'Доступ заборонено. Ваш акаунт (' + user.email + ') не в списку дозволених.';
+        auth.signOut();
+    });
+}
+
+function logout() {
+    auth.signOut();
+    location.reload();
+}
+
+auth.onAuthStateChanged((user) => {
+    if (user) {
+        showDashboard(user);
+    }
+});
+</script>
+</body>
+</html>

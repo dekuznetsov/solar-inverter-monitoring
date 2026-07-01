@@ -1,0 +1,30 @@
+node_modules/
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# Terraform
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/terraform.tfvars
+terraform/crash.log
+terraform/override.tf
+terraform/override.tf.json
+terraform/*_override.tf
+terraform/*_override.tf.json
+
+# Firebase
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+web/.firebaserc
+
+# Editors / OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings
+.claude/settings.local.json

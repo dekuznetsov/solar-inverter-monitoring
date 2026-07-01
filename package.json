@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "scripts": {
+    "test": "npm run test:functions && npm run test:firmware",
+    "test:functions": "cd functions && npx jest --verbose",
+    "test:firmware": "node --experimental-vm-modules node_modules/.bin/jest --verbose --config firmware/jest.config.json"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
+  }
+}

@@ -1,0 +1,186 @@
+<svg viewBox="0 0 840 560" xmlns="http://www.w3.org/2000/svg" role="img">
+  <title>Схема підключення ESP32 до інвертора Daxtromn через RJ45 RS232 з паразитним живленням</title>
+  <desc>ESP32 DevKit V1 підключається до Daxtromn 6.2kW через MAX3232 і RJ45 порт (PowMr/Voltronic), живлення від pin 7+8 (12V) через діоди Шотткі, буферний конденсатор та LDO AMS1117-3.3</desc>
+  <style>
+    text { font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace; fill: #1a1a2e; }
+    .title { font-size: 15px; font-weight: 700; }
+    .subtitle { font-size: 11px; fill: #6b7280; }
+    .label { font-size: 11px; font-weight: 600; }
+    .pin { font-size: 10px; fill: #6b7280; }
+    .val { font-size: 9.5px; fill: #6b7280; font-style: italic; }
+    .comp { font-size: 10px; font-weight: 600; }
+    .box-inverter { fill: #fffbeb; stroke: #f59e0b; stroke-width: 2; rx: 8; }
+    .box-power { fill: #fef2f2; stroke: #ef4444; stroke-width: 2; rx: 8; }
+    .box-esp { fill: #eff6ff; stroke: #3b82f6; stroke-width: 2; rx: 8; }
+    .wire-data { stroke: #3b82f6; stroke-width: 2; fill: none; }
+    .wire-power { stroke: #ef4444; stroke-width: 2; fill: none; }
+    .wire-gnd { stroke: #6b7280; stroke-width: 2; fill: none; stroke-dasharray: 6,3; }
+    .arrow { fill: #3b82f6; }
+    .arrow-pwr { fill: #ef4444; }
+    .ldo-box { fill: #ffffff; stroke: #ef4444; stroke-width: 1.5; rx: 4; }
+    .rj45 { fill: #fffbeb; stroke: #d97706; stroke-width: 1.5; rx: 3; }
+  </style>
+
+  <!-- Legend -->
+  <circle cx="20" cy="16" r="5" fill="#3b82f6"/>
+  <text x="30" y="20" class="pin">Дані (UART)</text>
+  <circle cx="140" cy="16" r="5" fill="#ef4444"/>
+  <text x="150" y="20" class="pin">Живлення (12V → 3.3V)</text>
+  <line x1="310" y1="16" x2="340" y2="16" class="wire-gnd"/>
+  <text x="345" y="20" class="pin">GND</text>
+
+  <!-- INVERTER BOX -->
+  <rect x="10" y="45" width="200" height="400" class="box-inverter"/>
+  <text x="110" y="72" text-anchor="middle" class="title">Daxtromn 6.2kW</text>
+  <text x="110" y="89" text-anchor="middle" class="subtitle">RS232 порт (RJ45)</text>
+
+  <!-- RJ45 pinout mini-diagram -->
+  <rect x="25" y="100" width="170" height="115" class="rj45"/>
+  <text x="110" y="118" text-anchor="middle" class="comp">RJ45 розпіновка</text>
+  <text x="35" y="136" class="pin">Pin 8 — 12V</text>
+  <text x="35" y="150" class="pin">Pin 7 — 12V</text>
+  <text x="35" y="164" class="pin">Pin 6 — RxD (інв. приймає)</text>
+  <text x="35" y="178" class="pin">Pin 4,5 — GND</text>
+  <text x="35" y="192" class="pin">Pin 3 — TxD (інв. передає)</text>
+  <text x="35" y="206" class="val">Pin 1,2 — не використовуються</text>
+
+  <!-- Pin labels on right side of inverter box -->
+  <text x="30" y="250" class="label">Pin 8 (12V)</text>
+  <text x="30" y="265" class="val">живлення</text>
+
+  <text x="30" y="295" class="label">Pin 7 (12V)</text>
+  <text x="30" y="310" class="val">живлення</text>
+
+  <text x="30" y="345" class="label">Pin 3 (TxD)</text>
+  <text x="30" y="360" class="val">дані → ESP RX</text>
+
+  <text x="30" y="390" class="label">Pin 6 (RxD)</text>
+  <text x="30" y="405" class="val">дані ← ESP TX</text>
+
+  <text x="30" y="430" class="label">Pin 4,5 (GND)</text>
+
+  <!-- POWER CIRCUIT BOX -->
+  <rect x="265" y="45" width="260" height="230" class="box-power"/>
+  <text x="395" y="72" text-anchor="middle" class="title">Живлення</text>
+  <text x="395" y="89" text-anchor="middle" class="subtitle">Паразитне від RS232 (12V)</text>
+
+  <!-- Wire from Pin 8 to D1 -->
+  <line x1="210" y1="247" x2="290" y2="247" class="wire-power"/>
+  <line x1="290" y1="247" x2="290" y2="125" class="wire-power"/>
+  <!-- Diode D1 -->
+  <line x1="290" y1="125" x2="310" y2="125" class="wire-power"/>
+  <polygon points="340,125 320,115 320,135" class="arrow-pwr"/>
+  <line x1="310" y1="115" x2="310" y2="135" stroke="#ef4444" stroke-width="2"/>
+  <line x1="340" y1="125" x2="365" y2="125" class="wire-power"/>
+  <text x="315" y="110" class="comp">D1</text>
+  <text x="305" y="150" class="val">1N5819</text>
+
+  <!-- Wire from Pin 7 to D2 -->
+  <line x1="210" y1="292" x2="280" y2="292" class="wire-power"/>
+  <line x1="280" y1="292" x2="280" y2="185" class="wire-power"/>
+  <!-- Diode D2 -->
+  <line x1="280" y1="185" x2="310" y2="185" class="wire-power"/>
+  <polygon points="340,185 320,175 320,195" class="arrow-pwr"/>
+  <line x1="310" y1="175" x2="310" y2="195" stroke="#ef4444" stroke-width="2"/>
+  <line x1="340" y1="185" x2="365" y2="185" class="wire-power"/>
+  <text x="315" y="170" class="comp">D2</text>
+  <text x="305" y="210" class="val">1N5819</text>
+
+  <!-- Junction -->
+  <line x1="365" y1="125" x2="365" y2="185" class="wire-power"/>
+  <circle cx="365" cy="125" r="3" fill="#ef4444"/>
+  <circle cx="365" cy="185" r="3" fill="#ef4444"/>
+
+  <!-- Capacitor C1 -->
+  <line x1="365" y1="155" x2="400" y2="155" class="wire-power"/>
+  <line x1="400" y1="138" x2="400" y2="172" stroke="#ef4444" stroke-width="3"/>
+  <line x1="412" y1="138" x2="412" y2="172" stroke="#ef4444" stroke-width="3"/>
+  <line x1="412" y1="155" x2="440" y2="155" class="wire-power"/>
+  <text x="393" y="130" class="comp">C1</text>
+  <text x="383" y="192" class="val">2200µF</text>
+  <text x="391" y="204" class="val">16V</text>
+  <circle cx="365" cy="155" r="3" fill="#ef4444"/>
+
+  <!-- LDO -->
+  <rect x="440" y="133" width="70" height="44" class="ldo-box"/>
+  <text x="475" y="153" text-anchor="middle" class="comp">AMS1117</text>
+  <text x="475" y="168" text-anchor="middle" class="val">3.3V</text>
+  <text x="435" y="146" text-anchor="end" class="val">IN</text>
+  <line x1="510" y1="155" x2="550" y2="155" class="wire-power"/>
+  <text x="515" y="146" class="val">OUT</text>
+
+  <!-- C2 -->
+  <line x1="550" y1="155" x2="550" y2="173" class="wire-power"/>
+  <line x1="540" y1="173" x2="560" y2="173" stroke="#ef4444" stroke-width="3"/>
+  <line x1="540" y1="183" x2="560" y2="183" stroke="#ef4444" stroke-width="3"/>
+  <line x1="550" y1="183" x2="550" y2="198" class="wire-gnd"/>
+  <text x="564" y="175" class="comp">C2</text>
+  <text x="564" y="188" class="val">100µF</text>
+
+  <!-- GND from inverter -->
+  <line x1="210" y1="427" x2="475" y2="427" class="wire-gnd"/>
+  <!-- LDO GND -->
+  <line x1="475" y1="177" x2="475" y2="427" class="wire-gnd"/>
+  <text x="465" y="194" class="val">GND</text>
+  <circle cx="475" cy="427" r="3" fill="#6b7280"/>
+
+  <!-- C1 GND -->
+  <line x1="406" y1="172" x2="406" y2="248" class="wire-gnd"/>
+  <line x1="406" y1="248" x2="475" y2="248" class="wire-gnd"/>
+  <circle cx="475" cy="248" r="3" fill="#6b7280"/>
+
+  <!-- 3.3V label -->
+  <text x="555" y="146" class="label" fill="#ef4444">3.3V</text>
+
+  <!-- ESP32 + MAX3232 BOX -->
+  <rect x="590" y="45" width="240" height="400" class="box-esp"/>
+  <text x="710" y="72" text-anchor="middle" class="title">ESP32 DevKit V1</text>
+  <text x="710" y="89" text-anchor="middle" class="subtitle">+ MAX3232 модуль</text>
+
+  <!-- Power to ESP32 -->
+  <line x1="550" y1="155" x2="590" y2="155" class="wire-power"/>
+  <polygon points="590,155 580,150 580,160" class="arrow-pwr"/>
+  <text x="610" y="128" class="label">3V3 (ESP32)</text>
+  <text x="610" y="143" class="label">VCC (MAX3232)</text>
+  <text x="610" y="160" class="val">Живлення 3.3V</text>
+
+  <!-- GND to ESP32 -->
+  <line x1="475" y1="427" x2="590" y2="427" class="wire-gnd"/>
+  <text x="610" y="423" class="label">GND</text>
+  <text x="610" y="438" class="val">Спільна земля</text>
+
+  <!-- Data: Pin 3 TxD → GPIO16 RX -->
+  <line x1="210" y1="342" x2="240" y2="342" class="wire-data"/>
+  <line x1="240" y1="342" x2="240" y2="480" class="wire-data"/>
+  <line x1="240" y1="480" x2="680" y2="480" class="wire-data"/>
+  <line x1="680" y1="480" x2="680" y2="250" class="wire-data"/>
+  <line x1="680" y1="250" x2="640" y2="250" class="wire-data"/>
+  <polygon points="640,250 650,245 650,255" class="arrow"/>
+  <text x="610" y="225" class="label">GPIO16 (RX)</text>
+  <text x="610" y="240" class="val">через MAX3232 R1IN</text>
+
+  <!-- Data: Pin 6 RxD ← GPIO17 TX -->
+  <line x1="210" y1="387" x2="252" y2="387" class="wire-data"/>
+  <line x1="252" y1="387" x2="252" y2="505" class="wire-data"/>
+  <line x1="252" y1="505" x2="695" y2="505" class="wire-data"/>
+  <line x1="695" y1="505" x2="695" y2="305" class="wire-data"/>
+  <line x1="695" y1="305" x2="640" y2="305" class="wire-data"/>
+  <polygon points="215,387 225,382 225,392" class="arrow"/>
+  <text x="610" y="285" class="label">GPIO17 (TX)</text>
+  <text x="610" y="300" class="val">через MAX3232 T1OUT</text>
+
+  <!-- UART params box -->
+  <rect x="265" y="300" width="260" height="70" rx="6" fill="#ffffff" stroke="#d1d5db" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="395" y="322" text-anchor="middle" class="label">Параметри UART</text>
+  <text x="395" y="340" text-anchor="middle" class="pin">2400 бод · 8N1 · без контролю потоку</text>
+  <text x="395" y="357" text-anchor="middle" class="val">Протокол Voltronic/Axpert</text>
+
+  <!-- MAX3232 detail inside ESP box -->
+  <rect x="610" y="340" width="200" height="60" rx="4" fill="#dbeafe" stroke="#93c5fd" stroke-width="1"/>
+  <text x="710" y="360" text-anchor="middle" class="comp">MAX3232</text>
+  <text x="710" y="375" text-anchor="middle" class="val">TTL 3.3V ↔ RS232</text>
+  <text x="710" y="390" text-anchor="middle" class="val">R1IN→RXD, TXD→T1OUT</text>
+
+  <!-- Warning -->
+  <text x="10" y="540" class="val">⚠ Перевірте напругу на pin 7/8 мультиметром перед підключенням. Якщо менше 7V — використайте зовнішній USB 5V. Кабель — звичайний патч-корд (RJ45).</text>
+</svg>
