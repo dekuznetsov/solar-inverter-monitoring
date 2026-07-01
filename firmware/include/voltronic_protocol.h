@@ -35,15 +35,17 @@ struct RatingData {
     float gridRatingCurrent;
     float outputRatingVoltage;
     float outputRatingFrequency;
+    float outputRatingCurrent;
     int outputRatingApparentPower;
     int outputRatingActivePower;
     float batteryRatingVoltage;
     float batteryRechargeVoltage;
+    float batteryUnderVoltage;
     float batteryBulkVoltage;
     float batteryFloatVoltage;
     int batteryType;
-    int maxChargeCurrent;
     int maxACChargeCurrent;
+    int maxChargeCurrent;
     int inputVoltageRange;
     int outputSourcePriority;
     int chargerSourcePriority;
@@ -150,31 +152,34 @@ inline bool parseStatus(const char *resp, int respLen, StatusData &status) {
 }
 
 inline bool parseRating(const char *resp, int respLen, RatingData &rating) {
-    char parts[22][16];
-    int partCount = splitParts(resp, respLen, parts, 22);
-    if (partCount < 16) return false;
+    char parts[26][16];
+    int partCount = splitParts(resp, respLen, parts, 26);
+    if (partCount < 18) return false;
 
     int idx = 0;
     rating.gridRatingVoltage = (float)atof(parts[idx++]);
     rating.gridRatingCurrent = (float)atof(parts[idx++]);
     rating.outputRatingVoltage = (float)atof(parts[idx++]);
     rating.outputRatingFrequency = (float)atof(parts[idx++]);
+    rating.outputRatingCurrent = (float)atof(parts[idx++]);
     rating.outputRatingApparentPower = atoi(parts[idx++]);
     rating.outputRatingActivePower = atoi(parts[idx++]);
     rating.batteryRatingVoltage = (float)atof(parts[idx++]);
     rating.batteryRechargeVoltage = (float)atof(parts[idx++]);
+    rating.batteryUnderVoltage = (float)atof(parts[idx++]);
     rating.batteryBulkVoltage = (float)atof(parts[idx++]);
     rating.batteryFloatVoltage = (float)atof(parts[idx++]);
     rating.batteryType = atoi(parts[idx++]);
-    rating.maxChargeCurrent = atoi(parts[idx++]);
     rating.maxACChargeCurrent = atoi(parts[idx++]);
+    rating.maxChargeCurrent = atoi(parts[idx++]);
     rating.inputVoltageRange = atoi(parts[idx++]);
     rating.outputSourcePriority = atoi(parts[idx++]);
     rating.chargerSourcePriority = atoi(parts[idx++]);
 
-    if (partCount > 16) rating.machineType = atoi(parts[idx++]);
-    if (partCount > 17) rating.topology = atoi(parts[idx++]);
-    if (partCount > 18) rating.outputMode = atoi(parts[idx++]);
+    if (partCount > 18) idx++; // parallel max num — not modeled
+    if (partCount > 19) rating.machineType = atoi(parts[idx++]);
+    if (partCount > 20) rating.topology = atoi(parts[idx++]);
+    if (partCount > 21) rating.outputMode = atoi(parts[idx++]);
 
     return true;
 }

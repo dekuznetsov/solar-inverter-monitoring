@@ -76,28 +76,31 @@ function parseStatus(resp) {
 
 function parseRating(resp) {
   const parts = splitParts(resp);
-  if (parts.length < 16) return null;
+  if (parts.length < 18) return null;
   let idx = 0;
   const r = {};
   r.gridRatingVoltage = parseFloat(parts[idx++]);
   r.gridRatingCurrent = parseFloat(parts[idx++]);
   r.outputRatingVoltage = parseFloat(parts[idx++]);
   r.outputRatingFrequency = parseFloat(parts[idx++]);
+  r.outputRatingCurrent = parseFloat(parts[idx++]);
   r.outputRatingApparentPower = parseInt(parts[idx++]);
   r.outputRatingActivePower = parseInt(parts[idx++]);
   r.batteryRatingVoltage = parseFloat(parts[idx++]);
   r.batteryRechargeVoltage = parseFloat(parts[idx++]);
+  r.batteryUnderVoltage = parseFloat(parts[idx++]);
   r.batteryBulkVoltage = parseFloat(parts[idx++]);
   r.batteryFloatVoltage = parseFloat(parts[idx++]);
   r.batteryType = parseInt(parts[idx++]);
-  r.maxChargeCurrent = parseInt(parts[idx++]);
   r.maxACChargeCurrent = parseInt(parts[idx++]);
+  r.maxChargeCurrent = parseInt(parts[idx++]);
   r.inputVoltageRange = parseInt(parts[idx++]);
   r.outputSourcePriority = parseInt(parts[idx++]);
   r.chargerSourcePriority = parseInt(parts[idx++]);
-  if (parts.length > 16) r.machineType = parseInt(parts[idx++]);
-  if (parts.length > 17) r.topology = parseInt(parts[idx++]);
-  if (parts.length > 18) r.outputMode = parseInt(parts[idx++]);
+  if (parts.length > 18) idx++; // parallel max num — not modeled
+  if (parts.length > 19) r.machineType = parseInt(parts[idx++]);
+  if (parts.length > 20) r.topology = parseInt(parts[idx++]);
+  if (parts.length > 21) r.outputMode = parseInt(parts[idx++]);
   return r;
 }
 
@@ -247,7 +250,7 @@ describe("parseStatus", () => {
 // ── parseRating (QPIRI) Tests ──
 
 const QPIRI_RESP =
-  "230.0 21.7 230.0 50.0 6200 5200 48.0 46.0 57.6 54.0 2 060 050 1 2 1 9 01 0";
+  "230.0 21.7 230.0 50.0 21.7 6200 5200 48.0 46.0 42.0 57.6 54.0 2 050 060 1 2 1 9 01 1 0 54.0 0 1";
 
 describe("parseRating", () => {
   test("valid response", () => {
@@ -255,16 +258,19 @@ describe("parseRating", () => {
     expect(r).not.toBeNull();
     expect(r.gridRatingVoltage).toBeCloseTo(230.0, 1);
     expect(r.gridRatingCurrent).toBeCloseTo(21.7, 1);
+    expect(r.outputRatingCurrent).toBeCloseTo(21.7, 1);
     expect(r.outputRatingApparentPower).toBe(6200);
     expect(r.outputRatingActivePower).toBe(5200);
     expect(r.batteryRatingVoltage).toBeCloseTo(48.0, 1);
+    expect(r.batteryRechargeVoltage).toBeCloseTo(46.0, 1);
+    expect(r.batteryUnderVoltage).toBeCloseTo(42.0, 1);
     expect(r.batteryBulkVoltage).toBeCloseTo(57.6, 1);
     expect(r.batteryFloatVoltage).toBeCloseTo(54.0, 1);
-    expect(r.maxChargeCurrent).toBe(60);
     expect(r.maxACChargeCurrent).toBe(50);
+    expect(r.maxChargeCurrent).toBe(60);
     expect(r.outputSourcePriority).toBe(2);
     expect(r.chargerSourcePriority).toBe(1);
-    expect(r.machineType).toBe(9);
+    expect(r.machineType).toBe(1);
     expect(r.topology).toBe(1);
     expect(r.outputMode).toBe(0);
   });

@@ -33,19 +33,22 @@ class InverterState:
     grid_rating_current: float = 21.7
     output_rating_voltage: float = 230.0
     output_rating_frequency: float = 50.0
+    output_rating_current: float = 21.7
     output_rating_apparent_power: int = 6200
     output_rating_active_power: int = 5200
     battery_rating_voltage: float = 48.0
     battery_recharge_voltage: float = 46.0
+    battery_under_voltage: float = 42.0
     battery_bulk_voltage: float = 57.6
     battery_float_voltage: float = 54.0
     battery_type: int = 2
-    max_charge_current: int = 60
     max_ac_charge_current: int = 50
+    max_charge_current: int = 60
     input_voltage_range: int = 1
     output_source_priority: int = 2
     charger_source_priority: int = 1
-    machine_type: int = 9
+    parallel_max_num: int = 9
+    machine_type: int = 1
     topology: int = 1
     output_mode: int = 0
 

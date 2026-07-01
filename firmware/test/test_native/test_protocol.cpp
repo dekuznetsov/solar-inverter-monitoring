@@ -148,7 +148,7 @@ void test_parse_status_empty(void) {
 // ── parseRating (QPIRI) Tests ──
 
 static const char *QPIRI_RESPONSE =
-    "230.0 21.7 230.0 50.0 6200 5200 48.0 46.0 57.6 54.0 2 060 050 1 2 1 9 01 0";
+    "230.0 21.7 230.0 50.0 21.7 6200 5200 48.0 46.0 42.0 57.6 54.0 2 050 060 1 2 1 9 01 1 0 54.0 0 1";
 
 void test_parse_rating_valid(void) {
     RatingData r = {};
@@ -156,16 +156,19 @@ void test_parse_rating_valid(void) {
     TEST_ASSERT_TRUE(ok);
     TEST_ASSERT_FLOAT_WITHIN(0.1, 230.0, r.gridRatingVoltage);
     TEST_ASSERT_FLOAT_WITHIN(0.1, 21.7, r.gridRatingCurrent);
+    TEST_ASSERT_FLOAT_WITHIN(0.1, 21.7, r.outputRatingCurrent);
     TEST_ASSERT_EQUAL(6200, r.outputRatingApparentPower);
     TEST_ASSERT_EQUAL(5200, r.outputRatingActivePower);
     TEST_ASSERT_FLOAT_WITHIN(0.1, 48.0, r.batteryRatingVoltage);
+    TEST_ASSERT_FLOAT_WITHIN(0.1, 46.0, r.batteryRechargeVoltage);
+    TEST_ASSERT_FLOAT_WITHIN(0.1, 42.0, r.batteryUnderVoltage);
     TEST_ASSERT_FLOAT_WITHIN(0.1, 57.6, r.batteryBulkVoltage);
     TEST_ASSERT_FLOAT_WITHIN(0.1, 54.0, r.batteryFloatVoltage);
-    TEST_ASSERT_EQUAL(60, r.maxChargeCurrent);
     TEST_ASSERT_EQUAL(50, r.maxACChargeCurrent);
+    TEST_ASSERT_EQUAL(60, r.maxChargeCurrent);
     TEST_ASSERT_EQUAL(2, r.outputSourcePriority);
     TEST_ASSERT_EQUAL(1, r.chargerSourcePriority);
-    TEST_ASSERT_EQUAL(9, r.machineType);
+    TEST_ASSERT_EQUAL(1, r.machineType);
     TEST_ASSERT_EQUAL(1, r.topology);
     TEST_ASSERT_EQUAL(0, r.outputMode);
 }
