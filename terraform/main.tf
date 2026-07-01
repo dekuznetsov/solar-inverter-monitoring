@@ -182,10 +182,6 @@ resource "google_firebase_hosting_site" "this" {
 
 # --- RTDB seed data: device_tokens ---
 
-resource "google_firebase_database_instance" "seed" {
-  count = 0 # placeholder — seeding handled by null_resource below
-}
-
 resource "null_resource" "rtdb_seed" {
   count = length(var.device_tokens) > 0 || length(var.allowed_users) > 0 ? 1 : 0
 
@@ -196,14 +192,14 @@ resource "null_resource" "rtdb_seed" {
 
   provisioner "local-exec" {
     command = <<-EOT
-      gcloud config set project ${var.project_id}
+      firebase use ${var.project_id}
 
       %{for token, data in var.device_tokens~}
-      gcloud firebase database:update /device_tokens/${token} --data '${jsonencode(data)}' --instance ${google_firebase_database_instance.rtdb.instance_id} --confirm
+      firebase database:update /device_tokens/${token} --data '${jsonencode(data)}' --instance ${google_firebase_database_instance.rtdb.instance_id} --confirm
       %{endfor~}
 
       %{for uid, val in var.allowed_users~}
-      gcloud firebase database:update /allowed_users/${uid} --data '${val}' --instance ${google_firebase_database_instance.rtdb.instance_id} --confirm
+      firebase database:update /allowed_users/${uid} --data '${val}' --instance ${google_firebase_database_instance.rtdb.instance_id} --confirm
       %{endfor~}
     EOT
   }

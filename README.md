@@ -48,6 +48,8 @@
 
 Terraform створює GCP проєкт, Firebase, Realtime Database, Authentication, Cloud Functions та Hosting.
 
+Потрібен встановлений [Firebase CLI](https://firebase.google.com/docs/cli) (`npm install -g firebase-tools`, потім `firebase login`) — Terraform викликає його для seed-даних (`device_tokens`, `allowed_users`) у RTDB.
+
 1. Скопіюйте та заповніть змінні:
 
 ```bash
