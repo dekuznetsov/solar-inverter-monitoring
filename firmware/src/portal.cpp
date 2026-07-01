@@ -1,6 +1,8 @@
 #include "portal.h"
 #include "config.h"
 #include "portal_logic.h"
+#include "ota_logic.h"
+#include <Update.h>
 
 Portal::Portal(Settings &settings) : _settings(settings), _server(CONFIG_PORT), _mode(PORTAL_SETUP), _setupDone(false) {}
 
@@ -243,6 +245,11 @@ void Portal::localRoutes() {
         if (!checkAuth()) { _server.sendHeader("Location", "/"); _server.send(302); return; }
         handleLocalSettingsSave();
     });
+    _server.on("/ota", HTTP_GET, [this]() {
+        if (!checkAuth()) { _server.sendHeader("Location", "/"); _server.send(302); return; }
+        handleOtaPage();
+    });
+    _server.on("/ota", HTTP_POST, [this]() { handleOtaUpload(); }, [this]() { handleOtaUploadComplete(); });
     _server.on("/reboot", HTTP_POST, [this]() {
         if (!checkAuth()) { _server.sendHeader("Location", "/"); _server.send(302); return; }
         handleLocalReboot();
@@ -298,9 +305,11 @@ void Portal::handleLocalStatus() {
     html += "<div class=\"row\"><span class=\"lbl\">WiFi RSSI</span><span class=\"val\">" + String(WiFi.RSSI()) + " dBm</span></div>";
     html += "<div class=\"row\"><span class=\"lbl\">IP</span><span class=\"val\">" + WiFi.localIP().toString() + "</span></div>";
     html += "<div class=\"row\"><span class=\"lbl\">Uptime</span><span class=\"val\">" + String(millis() / 60000) + " хв</span></div>";
+    html += "<div class=\"row\"><span class=\"lbl\">Версія прошивки</span><span class=\"val\">" FIRMWARE_VERSION "</span></div>";
     html += "</div>";
 
     html += R"(<a href="/settings" class="btn btn-gray">Налаштування</a>
+<a href="/ota" class="btn btn-gray">Оновити прошивку</a>
 <a href="/logout" class="btn btn-gray">Вийти</a>)";
 
     html += htmlFooter();
@@ -333,6 +342,7 @@ void Portal::handleLocalSettings() {
 </div>
 <button type="submit">Зберегти та перезапустити</button>
 </form>
+<a href="/ota" class="btn btn-gray" style="margin-top:8px">Оновити прошивку</a>
 <form method="POST" action="/reboot" style="margin-top:8px"><button type="submit" class="btn-gray">Перезавантажити</button></form>
 <form method="POST" action="/reset" style="margin-top:8px" onsubmit="return confirm('Скинути ВСІ налаштування? Пристрій перейде в режим точки доступу.')">
 <button type="submit" class="btn-red">Скинути до заводських</button></form>
@@ -383,6 +393,75 @@ void Portal::handleLocalReset() {
     _server.send(200, "text/html", html);
     delay(2000);
     ESP.restart();
+}
+
+void Portal::handleOtaPage() {
+    String html = htmlHeader("Оновлення прошивки");
+    html += "<h1>Оновлення прошивки</h1><p class=\"sub\">Поточна версія: " FIRMWARE_VERSION "</p>";
+    if (_otaError.length() > 0) {
+        html += "<div class=\"msg msg-err\">" + _otaError + "</div>";
+        _otaError = "";
+    }
+    html += R"(<div class="card">
+<form method="POST" action="/ota" enctype="multipart/form-data">
+<label>Файл прошивки (.bin)</label>
+<input type="file" name="firmware" accept=".bin" required>
+<button type="submit">Завантажити та оновити</button>
+</form>
+</div>
+<a href="/settings" class="btn btn-gray">Назад</a>)";
+    html += htmlFooter();
+    _server.send(200, "text/html", html);
+}
+
+void Portal::handleOtaUpload() {
+    if (!checkAuth()) { _server.sendHeader("Location", "/"); _server.send(302); return; }
+
+    bool ok = _otaError.isEmpty() && !Update.hasError();
+    String html = htmlHeader(ok ? "Оновлено" : "Помилка оновлення");
+    if (ok) {
+        html += R"(<div class="msg msg-ok">Прошивку оновлено! Пристрій перезавантажується...</div>)";
+    } else {
+        String err = _otaError.length() > 0 ? _otaError : String(Update.errorString());
+        html += "<div class=\"msg msg-err\">Помилка оновлення: " + err + "</div>"
+                "<a href=\"/ota\" class=\"btn btn-gray\">Спробувати ще раз</a>";
+    }
+    html += htmlFooter();
+    _server.send(200, "text/html", html);
+
+    if (ok) {
+        delay(1500);
+        ESP.restart();
+    }
+}
+
+void Portal::handleOtaUploadComplete() {
+    if (!checkAuth()) return;
+
+    HTTPUpload &upload = _server.upload();
+    if (upload.status == UPLOAD_FILE_START) {
+        _otaError = "";
+        Serial.printf("OTA upload start: %s\n", upload.filename.c_str());
+        if (!ota::hasBinExtension(upload.filename.c_str())) {
+            _otaError = "Файл має бути .bin";
+        } else if (!Update.begin(ESP.getFreeSketchSpace())) {
+            _otaError = "Недостатньо місця для оновлення";
+        }
+    } else if (upload.status == UPLOAD_FILE_WRITE) {
+        if (_otaError.length() > 0) return;
+        if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) {
+            _otaError = "Помилка запису прошивки";
+        }
+    } else if (upload.status == UPLOAD_FILE_END) {
+        if (_otaError.length() > 0) return;
+        if (!ota::isUploadSizeValid(upload.totalSize, ESP.getFreeSketchSpace())) {
+            _otaError = "Файл завеликий для вільного розділу";
+        } else if (!Update.end(true)) {
+            _otaError = "Помилка завершення оновлення: " + String(Update.errorString());
+        } else {
+            Serial.printf("OTA update complete: %u bytes\n", upload.totalSize);
+        }
+    }
 }
 
 void Portal::handleNotFound() {

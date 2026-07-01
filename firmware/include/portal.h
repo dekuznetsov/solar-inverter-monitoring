@@ -26,6 +26,7 @@ private:
     bool _setupDone;
     String _devicePassword;
     String _authToken;
+    String _otaError;
 
     void setupRoutes();
     void localRoutes();
@@ -37,6 +38,9 @@ private:
     void handleLocalSettingsSave();
     void handleLocalReboot();
     void handleLocalReset();
+    void handleOtaPage();
+    void handleOtaUpload();
+    void handleOtaUploadComplete();
     void handleNotFound();
     bool checkAuth();
     String generateToken();

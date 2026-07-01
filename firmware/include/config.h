@@ -1,5 +1,8 @@
 #pragma once
 
+// Bump on every firmware code change; git tag must match ("v" + this value).
+#define FIRMWARE_VERSION "1.1.0"
+
 // Inverter serial (UART2 on ESP32)
 #define INVERTER_RX_PIN 16
 #define INVERTER_TX_PIN 17

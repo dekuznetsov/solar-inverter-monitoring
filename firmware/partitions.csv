@@ -1,0 +1,9 @@
+# Custom OTA partition table for 4MB flash — no SPIFFS/LittleFS (unused in this project).
+# Two ~1.875MB app slots (ota_0/ota_1) — bigger than arduino-esp32's stock default.csv
+# (~1.24MB/slot), which is too small for this firmware's ~1.48MB binary.
+#
+# Name,     Type, SubType, Offset,   Size,     Flags
+nvs,        data, nvs,     0x9000,   0x5000,
+otadata,    data, ota,     0xe000,   0x2000,
+app0,       app,  ota_0,   0x10000,  0x1E0000,
+app1,       app,  ota_1,   0x1F0000, 0x1E0000,

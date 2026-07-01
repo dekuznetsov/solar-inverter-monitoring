@@ -1,6 +1,7 @@
 #include <unity.h>
 #include "voltronic_protocol.h"
 #include "portal_logic.h"
+#include "ota_logic.h"
 #include <cstring>
 #include <cmath>
 
@@ -291,6 +292,40 @@ void test_cookie_has_token_among_multiple_cookies(void) {
     TEST_ASSERT_TRUE(portal::cookieHasToken("other=xyz; token=abc123def456; another=1", "abc123def456"));
 }
 
+// ── OTA upload validation Tests ──
+
+void test_ota_bin_extension_valid(void) {
+    TEST_ASSERT_TRUE(ota::hasBinExtension("firmware.bin"));
+}
+
+void test_ota_bin_extension_invalid(void) {
+    TEST_ASSERT_FALSE(ota::hasBinExtension("firmware.txt"));
+}
+
+void test_ota_bin_extension_too_short(void) {
+    TEST_ASSERT_FALSE(ota::hasBinExtension("bin"));
+}
+
+void test_ota_bin_extension_case_sensitive(void) {
+    TEST_ASSERT_FALSE(ota::hasBinExtension("firmware.BIN"));
+}
+
+void test_ota_upload_size_valid(void) {
+    TEST_ASSERT_TRUE(ota::isUploadSizeValid(1000, 2000));
+}
+
+void test_ota_upload_size_exactly_at_limit(void) {
+    TEST_ASSERT_TRUE(ota::isUploadSizeValid(2000, 2000));
+}
+
+void test_ota_upload_size_too_large(void) {
+    TEST_ASSERT_FALSE(ota::isUploadSizeValid(2001, 2000));
+}
+
+void test_ota_upload_size_zero(void) {
+    TEST_ASSERT_FALSE(ota::isUploadSizeValid(0, 2000));
+}
+
 // ── Main ──
 
 int main(int argc, char **argv) {
@@ -348,6 +383,16 @@ int main(int argc, char **argv) {
     RUN_TEST(test_cookie_has_token_empty_cookie);
     RUN_TEST(test_cookie_has_token_empty_token);
     RUN_TEST(test_cookie_has_token_among_multiple_cookies);
+
+    // OTA upload validation
+    RUN_TEST(test_ota_bin_extension_valid);
+    RUN_TEST(test_ota_bin_extension_invalid);
+    RUN_TEST(test_ota_bin_extension_too_short);
+    RUN_TEST(test_ota_bin_extension_case_sensitive);
+    RUN_TEST(test_ota_upload_size_valid);
+    RUN_TEST(test_ota_upload_size_exactly_at_limit);
+    RUN_TEST(test_ota_upload_size_too_large);
+    RUN_TEST(test_ota_upload_size_zero);
 
     return UNITY_END();
 }

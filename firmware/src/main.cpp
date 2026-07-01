@@ -202,7 +202,7 @@ bool setupFirebase() {
     info.set("name", deviceCfg.deviceName);
     info.set("lastBoot", currentTimestamp());
     info.set("ip", WiFi.localIP().toString());
-    info.set("firmware", "1.0.0");
+    info.set("firmware", FIRMWARE_VERSION);
     info.set("online", true);
     Firebase.RTDB.setJSON(&fbData, "/devices/" + g_deviceId + "/info", &info);
 
