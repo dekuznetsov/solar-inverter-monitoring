@@ -1,73 +1,11 @@
 #pragma once
 #include <Arduino.h>
 #include <ArduinoJson.h>
+#include "voltronic_protocol.h"
 
-struct InverterStatus {
-    float gridVoltage;
-    float gridFrequency;
-    float outputVoltage;
-    float outputFrequency;
-    int outputApparentPower;
-    int outputActivePower;
-    int outputLoadPercent;
-    float busVoltage;
-    float batteryVoltage;
-    int batteryChargeCurrent;
-    int batteryCapacity;
-    int heatsinkTemperature;
-    float pvInputCurrent;
-    float pvInputVoltage;
-    float batteryVoltageSCC;
-    int batteryDischargeCurrent;
-    uint8_t statusFlags;
-    int pvInputPower;
-    // Derived
-    int pvPower;
-    bool isCharging;
-    bool isGridAvailable;
-};
-
-struct InverterRating {
-    float gridRatingVoltage;
-    float gridRatingCurrent;
-    float outputRatingVoltage;
-    float outputRatingFrequency;
-    int outputRatingApparentPower;
-    int outputRatingActivePower;
-    float batteryRatingVoltage;
-    float batteryRechargeVoltage;
-    float batteryBulkVoltage;
-    float batteryFloatVoltage;
-    int batteryType;
-    int maxChargeCurrent;
-    int maxACChargeCurrent;
-    int inputVoltageRange;
-    int outputSourcePriority;
-    int chargerSourcePriority;
-    int machineType;
-    int topology;
-    int outputMode;
-};
-
-struct InverterWarning {
-    bool inverterFault;
-    bool busOver;
-    bool busUnder;
-    bool busSoftFail;
-    bool lineFail;
-    bool opvShort;
-    bool overTemperature;
-    bool fanLocked;
-    bool batteryVoltageHigh;
-    bool batteryLowAlarm;
-    bool batteryUnderShutdown;
-    bool overload;
-    bool eepromFault;
-    bool powerLimit;
-    bool pvVoltageHigh;
-    bool mpptOverload;
-    bool batteryTooLowToCharge;
-};
+using InverterStatus = voltronic::StatusData;
+using InverterRating = voltronic::RatingData;
+using InverterWarning = voltronic::WarningData;
 
 class Voltronic {
 public:
@@ -96,10 +34,6 @@ public:
 private:
     HardwareSerial &_serial;
     String sendCommand(const String &cmd);
-    uint16_t calcCRC(const uint8_t *data, int len);
     bool sendWithCRC(const String &cmd);
     String readResponse();
-    bool parseStatus(const String &response, InverterStatus &status);
-    bool parseRating(const String &response, InverterRating &rating);
-    bool parseWarning(const String &response, InverterWarning &warning);
 };
