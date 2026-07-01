@@ -91,15 +91,18 @@
   <circle cx="365" cy="125" r="3" fill="#ef4444"/>
   <circle cx="365" cy="185" r="3" fill="#ef4444"/>
 
-  <!-- Capacitor C1 -->
-  <line x1="365" y1="155" x2="400" y2="155" class="wire-power"/>
-  <line x1="400" y1="138" x2="400" y2="172" stroke="#ef4444" stroke-width="3"/>
-  <line x1="412" y1="138" x2="412" y2="172" stroke="#ef4444" stroke-width="3"/>
-  <line x1="412" y1="155" x2="440" y2="155" class="wire-power"/>
-  <text x="393" y="130" class="comp">C1</text>
-  <text x="383" y="192" class="val">2200µF</text>
-  <text x="391" y="204" class="val">16V</text>
+  <!-- Main power rail: diode junction straight through to LDO IN -->
+  <line x1="365" y1="155" x2="440" y2="155" class="wire-power"/>
   <circle cx="365" cy="155" r="3" fill="#ef4444"/>
+
+  <!-- Capacitor C1 (shunt to GND, buffers WiFi TX current spikes — same topology as C2) -->
+  <line x1="400" y1="155" x2="400" y2="173" class="wire-power"/>
+  <line x1="390" y1="173" x2="410" y2="173" stroke="#ef4444" stroke-width="3"/>
+  <line x1="390" y1="183" x2="410" y2="183" stroke="#ef4444" stroke-width="3"/>
+  <line x1="400" y1="183" x2="400" y2="248" class="wire-gnd"/>
+  <text x="414" y="177" class="comp">C1</text>
+  <text x="376" y="230" class="val">2200µF</text>
+  <text x="384" y="242" class="val">16V</text>
 
   <!-- LDO -->
   <rect x="440" y="133" width="70" height="44" class="ldo-box"/>
@@ -124,9 +127,8 @@
   <text x="465" y="194" class="val">GND</text>
   <circle cx="475" cy="427" r="3" fill="#6b7280"/>
 
-  <!-- C1 GND -->
-  <line x1="406" y1="172" x2="406" y2="248" class="wire-gnd"/>
-  <line x1="406" y1="248" x2="475" y2="248" class="wire-gnd"/>
+  <!-- C1 GND (vertical drop is drawn with C1 above) -->
+  <line x1="400" y1="248" x2="475" y2="248" class="wire-gnd"/>
   <circle cx="475" cy="248" r="3" fill="#6b7280"/>
 
   <!-- 3.3V label -->
