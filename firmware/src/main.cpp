@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <HTTPClient.h>
+#include <time.h>
 #include <Firebase_ESP_Client.h>
 #include <addons/TokenHelper.h>
 #include <addons/RTDBHelper.h>
@@ -35,6 +36,7 @@ unsigned long lastPollTime = 0;
 unsigned long lastPushTime = 0;
 unsigned long lastRatingTime = 0;
 bool isConfigured = false;
+bool timeSynced = false;
 
 String fbPathStatus;
 String fbPathCommands;
@@ -74,6 +76,29 @@ bool connectWiFi() {
     }
     Serial.println(" FAILED");
     return false;
+}
+
+bool syncNTPTime() {
+    configTime(NTP_GMT_OFFSET_SEC, NTP_DAYLIGHT_OFFSET_SEC, NTP_SERVER);
+    Serial.print("NTP sync...");
+    unsigned long start = millis();
+    time_t now = time(nullptr);
+    while (now < 8 * 3600 * 2 && millis() - start < NTP_SYNC_TIMEOUT_MS) {
+        delay(200);
+        Serial.print(".");
+        now = time(nullptr);
+    }
+    if (now < 8 * 3600 * 2) {
+        Serial.println(" FAILED, using uptime as timestamp fallback");
+        return false;
+    }
+    Serial.printf(" OK (%s UTC)", asctime(gmtime(&now)));
+    return true;
+}
+
+// Returns real UTC epoch seconds if NTP synced, otherwise falls back to device uptime
+int currentTimestamp() {
+    return timeSynced ? (int)time(nullptr) : (int)(millis() / 1000);
 }
 
 // Exchange device token for Firebase custom auth token via Cloud Function
@@ -130,7 +155,7 @@ void handleCommand(String path, String value) {
         Firebase.RTDB.setString(&fbData, fbPathCommands + "/" + path + "/result",
                                 success ? "ACK" : "NAK");
         Firebase.RTDB.setInt(&fbData, fbPathCommands + "/" + path + "/timestamp",
-                             (int)(millis() / 1000));
+                             currentTimestamp());
     }
 }
 
@@ -175,7 +200,7 @@ bool setupFirebase() {
     // Write device info
     FirebaseJson info;
     info.set("name", deviceCfg.deviceName);
-    info.set("lastBoot", (int)(millis() / 1000));
+    info.set("lastBoot", currentTimestamp());
     info.set("ip", WiFi.localIP().toString());
     info.set("firmware", "1.0.0");
     info.set("online", true);
@@ -207,7 +232,7 @@ void pushStatusToFirebase() {
     JsonDocument doc;
     inverter.statusToJson(currentStatus, doc);
     doc["mode"] = currentMode;
-    doc["timestamp"] = (int)(millis() / 1000);
+    doc["timestamp"] = currentTimestamp();
     doc["wifiRSSI"] = WiFi.RSSI();
     doc["uptime"] = millis() / 1000;
     doc["deviceName"] = deviceCfg.deviceName;
@@ -275,6 +300,8 @@ void setup() {
         portal.beginSetup();
         return;
     }
+
+    timeSynced = syncNTPTime();
 
     if (!setupFirebase()) {
         Serial.println("Firebase auth failed — check device token");

@@ -27,3 +27,10 @@
 // Reset pin: hold GPIO0 (BOOT) for 5s to factory reset
 #define FACTORY_RESET_PIN 0
 #define FACTORY_RESET_HOLD_MS 5000
+
+// NTP time sync — timestamps pushed to Firebase are real UTC epoch seconds,
+// not device uptime. Kyiv timezone/DST is applied client-side, not here.
+#define NTP_SERVER "pool.ntp.org"
+#define NTP_GMT_OFFSET_SEC 0
+#define NTP_DAYLIGHT_OFFSET_SEC 0
+#define NTP_SYNC_TIMEOUT_MS 10000
