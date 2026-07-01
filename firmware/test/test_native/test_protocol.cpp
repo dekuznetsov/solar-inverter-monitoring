@@ -1,5 +1,6 @@
 #include <unity.h>
 #include "voltronic_protocol.h"
+#include "portal_logic.h"
 #include <cstring>
 #include <cmath>
 
@@ -231,6 +232,62 @@ void test_mode_empty(void) {
     TEST_ASSERT_EQUAL('?', modeChar("", 0));
 }
 
+// ── Portal setup validation Tests ──
+
+void test_setup_valid_all_fields(void) {
+    TEST_ASSERT_TRUE(portal::isSetupValid("MyWiFi", "proj.firebaseio.com", "AIzaKey", "tok-123", "Inverter", "pass"));
+}
+
+void test_setup_invalid_empty_ssid(void) {
+    TEST_ASSERT_FALSE(portal::isSetupValid("", "proj.firebaseio.com", "AIzaKey", "tok-123", "Inverter", "pass"));
+}
+
+void test_setup_invalid_empty_fb_host(void) {
+    TEST_ASSERT_FALSE(portal::isSetupValid("MyWiFi", "", "AIzaKey", "tok-123", "Inverter", "pass"));
+}
+
+void test_setup_invalid_empty_fb_key(void) {
+    TEST_ASSERT_FALSE(portal::isSetupValid("MyWiFi", "proj.firebaseio.com", "", "tok-123", "Inverter", "pass"));
+}
+
+void test_setup_invalid_empty_token(void) {
+    TEST_ASSERT_FALSE(portal::isSetupValid("MyWiFi", "proj.firebaseio.com", "AIzaKey", "", "Inverter", "pass"));
+}
+
+void test_setup_invalid_empty_name(void) {
+    TEST_ASSERT_FALSE(portal::isSetupValid("MyWiFi", "proj.firebaseio.com", "AIzaKey", "tok-123", "", "pass"));
+}
+
+void test_setup_invalid_short_password(void) {
+    TEST_ASSERT_FALSE(portal::isSetupValid("MyWiFi", "proj.firebaseio.com", "AIzaKey", "tok-123", "Inverter", "abc"));
+}
+
+void test_setup_valid_password_exactly_4_chars(void) {
+    TEST_ASSERT_TRUE(portal::isSetupValid("MyWiFi", "proj.firebaseio.com", "AIzaKey", "tok-123", "Inverter", "abcd"));
+}
+
+// ── Portal cookie auth Tests ──
+
+void test_cookie_has_token_match(void) {
+    TEST_ASSERT_TRUE(portal::cookieHasToken("token=abc123def456; Path=/", "abc123def456"));
+}
+
+void test_cookie_has_token_no_match(void) {
+    TEST_ASSERT_FALSE(portal::cookieHasToken("token=wrongtoken; Path=/", "abc123def456"));
+}
+
+void test_cookie_has_token_empty_cookie(void) {
+    TEST_ASSERT_FALSE(portal::cookieHasToken("", "abc123def456"));
+}
+
+void test_cookie_has_token_empty_token(void) {
+    TEST_ASSERT_FALSE(portal::cookieHasToken("token=abc123def456; Path=/", ""));
+}
+
+void test_cookie_has_token_among_multiple_cookies(void) {
+    TEST_ASSERT_TRUE(portal::cookieHasToken("other=xyz; token=abc123def456; another=1", "abc123def456"));
+}
+
 // ── Main ──
 
 int main(int argc, char **argv) {
@@ -271,6 +328,23 @@ int main(int argc, char **argv) {
     RUN_TEST(test_mode_battery);
     RUN_TEST(test_mode_standby);
     RUN_TEST(test_mode_empty);
+
+    // Portal setup validation
+    RUN_TEST(test_setup_valid_all_fields);
+    RUN_TEST(test_setup_invalid_empty_ssid);
+    RUN_TEST(test_setup_invalid_empty_fb_host);
+    RUN_TEST(test_setup_invalid_empty_fb_key);
+    RUN_TEST(test_setup_invalid_empty_token);
+    RUN_TEST(test_setup_invalid_empty_name);
+    RUN_TEST(test_setup_invalid_short_password);
+    RUN_TEST(test_setup_valid_password_exactly_4_chars);
+
+    // Portal cookie auth
+    RUN_TEST(test_cookie_has_token_match);
+    RUN_TEST(test_cookie_has_token_no_match);
+    RUN_TEST(test_cookie_has_token_empty_cookie);
+    RUN_TEST(test_cookie_has_token_empty_token);
+    RUN_TEST(test_cookie_has_token_among_multiple_cookies);
 
     return UNITY_END();
 }

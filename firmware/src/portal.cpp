@@ -1,5 +1,6 @@
 #include "portal.h"
 #include "config.h"
+#include "portal_logic.h"
 
 Portal::Portal(Settings &settings) : _settings(settings), _server(CONFIG_PORT), _mode(PORTAL_SETUP), _setupDone(false) {}
 
@@ -171,8 +172,8 @@ void Portal::handleSetupSave() {
     s.devicePassword = _server.arg("dev_pass");
     s.configured = true;
 
-    if (s.wifiSSID.isEmpty() || s.firebaseHost.isEmpty() || s.firebaseApiKey.isEmpty() ||
-        s.deviceToken.isEmpty() || s.deviceName.isEmpty() || s.devicePassword.length() < 4) {
+    if (!portal::isSetupValid(s.wifiSSID.c_str(), s.firebaseHost.c_str(), s.firebaseApiKey.c_str(),
+                               s.deviceToken.c_str(), s.deviceName.c_str(), s.devicePassword.c_str())) {
         String html = htmlHeader("Error");
         html += R"(<div class="msg msg-err">Заповніть всі обов'язкові поля. Пароль — мінімум 4 символи.</div>
 <a href="/" class="btn btn-gray">Назад</a>)";
@@ -205,8 +206,7 @@ String Portal::generateToken() {
 bool Portal::checkAuth() {
     if (_devicePassword.isEmpty()) return true;
     String cookie = _server.header("Cookie");
-    if (_authToken.length() > 0 && cookie.indexOf("token=" + _authToken) >= 0) return true;
-    return false;
+    return portal::cookieHasToken(cookie.c_str(), _authToken.c_str());
 }
 
 void Portal::localRoutes() {
