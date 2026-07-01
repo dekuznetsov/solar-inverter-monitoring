@@ -3,6 +3,11 @@ node_modules/
 .pioenvs/
 .piolibdeps/
 
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
 # Terraform
 terraform/.terraform/
 terraform/.terraform.lock.hcl
